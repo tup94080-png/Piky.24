@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Research Portal - Image Gallery</title>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --danger-color: #e04a4a;
+            --background-color: #f5f7fa;
+            --card-color: #ffffff;
+            --text-color: #333333;
+            --lock-bg: #1a252f;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+
+        /* Password Lock Screen Overlay */
+        #lockScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--lock-bg);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            color: white;
+        }
+
+        .lock-container {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            max-width: 90%;
+            width: 350px;
+        }
+
+        .lock-container h2 {
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+
+        .lock-container input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: none;
+            border-radius: 4px;
+            font-size: 18px;
+            text-align: center;
+            box-sizing: border-box;
+        }
+
+        .lock-container button {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .lock-container button:hover {
+            background-color: #357abd;
+        }
+
+        #lockError {
+            color: #ff6b6b;
+            margin-top: 10px;
+            font-weight: bold;
+            min-height: 20px;
+        }
+
+        /* Main Content Container (Hidden until unlocked) */
+        #mainContent {
+            display: none;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        /* Controls Panel */
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card-color);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 30px;
+        }
+
+        .search-box input {
+            padding: 10px 15px;
+            width: 280px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+
+        .upload-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .file-input-label {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+
+        .file-input-label:hover {
+            background-color: #357abd;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        /* Status Indicator Notifications */
+        #statusMessage {
+            margin-top: -15px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            color: var(--primary-color);
+            text-align: center;
+            min-height: 20px;
+        }
+
+        /* Image Display Grid Layout */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 25px;
+        }
+
+        .gallery-item {
+            background: var(--card-color);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            transition: transform 0.2s;
+            position: relative;
+        }
+
+        .gallery-item:hover {
+            transform: translateY(-5px);
+        }
+
+        .gallery-item img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .item-info {
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .item-name {
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 150px;
+        }
+
+        .delete-btn {
+            background-color: var(--danger-color);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+
+        .delete-btn:hover {
+            background-color: #c93b3b;
+        }
+
+        .no-images {
+            text-align: center;
+            grid-column: 1 / -1;
+            padding: 40px;
+            color: #7f8c8d;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="lockScreen">
+        <div class="lock-container">
+            <h2>Portal Security</h2>
+            <input type="password" id="passwordInput" placeholder="Enter Portal Password" autofocus>
+            <button id="unlockBtn">Access Portal</button>
+            <div id="lockError"></div>
+        </div>
+    </div>
+
+    <div id="mainContent">
+        <header>
+            <h1>Shared Research Gallery</h1>
+            <p>Secure cloud management for team images and media data asset streams.</p>
+        </header>
+
+        <div class="controls">
+            <div class="search-box">
+                <input type="text" id="searchBar" placeholder="Search saved images by keyword...">
+            </div>
+
+            <div class="upload-box">
+                <label for="imageUpload" class="file-input-label">Upload New Cloud Image</label>
+                <input type="file" id="imageUpload" accept="image/*">
+            </div>
+        </div>
+
+        <div id="statusMessage"></div>
+
+        <div class="gallery-grid" id="galleryGrid">
+            </div>
+    </div>
+
+    <script>
+        // System Config Parameters
+        const GATEWAY_CODE = "7272";
+        const IMGBB_API_KEY = "57874f0cd27e19514b4b7db465260751";
+        const STORAGE_KEY = "gallery_images_list";
+
+        // Global Data Cache Management
+        let imagesList = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+
+        // DOM Nodes Collection
+        const lockScreen = document.getElementById('lockScreen');
+        const mainContent = document.getElementById('mainContent');
+        const passwordInput = document.getElementById('passwordInput');
+        const unlockBtn = document.getElementById('unlockBtn');
+        const lockError = document.getElementById('lockError');
+        
+        const imageUploadInput = document.getElementById('imageUpload');
+        const searchBar = document.getElementById('searchBar');
+        const galleryGrid = document.getElementById('galleryGrid');
+        const statusMessage = document.getElementById('statusMessage');
+
+        // Security Validation Access Engine Logic
+        function verifyAccess() {
+            if (passwordInput.value === GATEWAY_CODE) {
+                lockScreen.style.display = 'none';
+                mainContent.style.display = 'block';
+                renderGallery(imagesList);
+            } else {
+                lockError.innerText = "Access Denied. Incorrect Password.";
+                passwordInput.value = "";
+                passwordInput.focus();
+            }
+        }
+
+        // Security Access Event Handlers
+        unlockBtn.addEventListener('click', verifyAccess);
+        passwordInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') verifyAccess();
+        });
+
+        // ImgBB Processing Framework Uplink
+        imageUploadInput.addEventListener('change', async (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            showStatus("Uploading stream package to cloud storage...", "var(--primary-color)");
+
+            const formData = new FormData();
+            formData.append("image", file);
+
+            try {
+                const response = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
+                    method: "POST",
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    const newImage = {
+                        id: Date.now().toString(),
+                        name: file.name.split('.')[0],
+                        url: result.data.url,
+                        displayUrl: result.data.display_url
+                    };
+
+                    imagesList.unshift(newImage);
+                    saveToStorage();
+                    
+                    // Render dynamically and show confirm notice
+                    renderGallery(imagesList);
+                    showStatus("File successfully saved to cloud matrix database!", "#2ecc71");
+                } else {
+                    showStatus("Upload connection rejected: " + result.error.message, "var(--danger-color)");
+                }
+            } catch (error) {
+                console.error("Transmission fault error:", error);
+                showStatus("Fatal transmission anomaly during upload.", "var(--danger-color)");
+            }
+
+            imageUploadInput.value = "";
+        });
+
+        // Live Real-Time Search Filtering
+        searchBar.addEventListener('input', (event) => {
+            const searchTerm = event.target.value.toLowerCase().trim();
+            const filteredImages = imagesList.filter(img => img.name.toLowerCase().includes(searchTerm));
+            renderGallery(filteredImages);
+        });
+
+        // Dynamic Document Object Renderer
+        function renderGallery(imagesToDisplay) {
+            galleryGrid.innerHTML = "";
+
+            if (imagesToDisplay.length === 0) {
+                galleryGrid.innerHTML = `<div class="no-images">Database space empty. Click upload above to populate data views.</div>`;
+                return;
+            }
+
+            imagesToDisplay.forEach(image => {
+                const itemCard = document.createElement('div');
+                itemCard.className = 'gallery-item';
+                
+                itemCard.innerHTML = `
+                    <img src="${image.displayUrl || image.url}" alt="${image.name}" loading="lazy">
+                    <div class="item-info">
+                        <span class="item-name" title="${image.name}">${image.name}</span>
+                        <button class="delete-btn" onclick="deleteImage('${image.id}')">Delete</button>
+                    </div>
+                `;
+                
+                galleryGrid.appendChild(itemCard);
+            });
+        }
+
+        // Structured Entry Deletion Controller
+        window.deleteImage = function(id) {
+            if (confirm("Confirm database command: Purge entry reference from local view?")) {
+                imagesList = imagesList.filter(img => img.id !== id);
+                saveToStorage();
+                
+                // Redraw array respecting current search parameters
+                const searchTerm = searchBar.value.toLowerCase().trim();
+                const filteredImages = imagesList.filter(img => img.name.toLowerCase().includes(searchTerm));
+                renderGallery(filteredImages);
+                
+                showStatus("Item cleared from local portal reference.", "var(--text-color)");
+            }
+        };
+
+        // Utility Storage Interface
+        function saveToStorage() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(imagesList));
+        }
+
+        // UI System Flash Messages
+        function showStatus(text, color) {
+            statusMessage.innerText = text;
+            statusMessage.style.color = color;
+            
+            setTimeout(() => {
+                if (statusMessage.innerText === text) {
+                    statusMessage.innerText = "";
+                }
+            }, 4000);
+        }
+    </script>
+</body>
+</html>
